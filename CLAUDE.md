@@ -17,7 +17,7 @@ npm run start    # serve the production build
 npm run lint     # eslint (flat config, eslint-config-next core-web-vitals + typescript)
 ```
 
-There is no test framework, no env vars, and no API routes — the whole app is client-side.
+There is no test framework and no API routes — the whole app is client-side. One env var: `NEXT_PUBLIC_HR_API_URL` (HR Admin API, used only when a letter is opened with `?source=admin&ref=...`; see README "HR Admin link").
 
 ## What this app is
 

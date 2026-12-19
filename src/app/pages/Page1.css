@@ -990,3 +990,10 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+/* HR Admin link: save status next to Download PDF */
+.hr-admin-save-status {
+  align-self: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e8e3e;
+}

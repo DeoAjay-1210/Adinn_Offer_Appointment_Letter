@@ -16,6 +16,7 @@ import AppointmentPage2 from "./AppointmentPage2";
 import AppointmentPage3 from "./AppointmentPage3";
 import AppointmentPage4 from "./AppointmentPage4";
 import AppointmentPage5 from "./AppointmentPage5";
+import { getAdminSession, goBackToHrAdmin, isAdminMode, uploadLetterToHrAdmin, toAppointmentLetterData } from "../utils/hrAdminApi";
 
 import "../../pages/Page1.css";
 import "../appointment-letter/AppointmentLetter.css";
@@ -64,6 +65,30 @@ function AppointmentPagesMain() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPdfDownloading, setIsPdfDownloading] = useState(false);
   const [isPdfExportMode, setIsPdfExportMode] = useState(false);
+
+  // Opened from HR Admin (?source=admin&ref=...): fill in the employee's details.
+  const [adminMode] = useState(() => isAdminMode());
+  const [hrSaveStatus, setHrSaveStatus] = useState("");
+
+  useEffect(() => {
+    const session = getAdminSession();
+    if (!session) return;
+    setData((prev) => ({ ...prev, ...toAppointmentLetterData(session.employee) }));
+    if (session.uploaded) setHrSaveStatus("Saved to HR Admin");
+  }, []);
+
+  const saveToHrAdmin = async (pdfBlob, fileName) => {
+    if (!adminMode) return;
+    setHrSaveStatus("Saving to HR Admin...");
+    try {
+      await uploadLetterToHrAdmin(pdfBlob, fileName);
+      setHrSaveStatus(
+        goBackToHrAdmin() ? "Saved to HR Admin. Going back to All Employees..." : "Saved to HR Admin"
+      );
+    } catch (error) {
+      setHrSaveStatus(`Not saved to HR Admin: ${error.message}`);
+    }
+  };
 
   const pdfRef = useRef(null);
 
@@ -309,6 +334,7 @@ function AppointmentPagesMain() {
       const pdfBlob = await createA4PdfBlob(pdfRef.current);
 
       triggerBlobDownload(pdfBlob, fileName);
+      await saveToHrAdmin(pdfBlob, fileName);
     } catch (error) {
       console.error("Appointment PDF download failed:", error);
       alert(
@@ -418,14 +444,19 @@ function AppointmentPagesMain() {
 
         <BlankLetterheadMenu disabled={isBusy} />
 
-        <button
-          type="button"
-          className="step-btn-home"
-          onClick={() => router.push("/")}
-          disabled={isBusy}
-        >
-          Home
-        </button>
+        {/* From HR Admin: no home page. */}
+        {adminMode ? (
+          hrSaveStatus && <span className="hr-admin-save-status">{hrSaveStatus}</span>
+        ) : (
+          <button
+            type="button"
+            className="step-btn-home"
+            onClick={() => router.push("/")}
+            disabled={isBusy}
+          >
+            Home
+          </button>
+        )}
       </div>
     </div>
   );
